@@ -6,7 +6,7 @@
         "deploy": "wrangler deploy",
         "dev": "wrangler dev --ip 0.0.0.0",
         "start": "wrangler dev",
-        "build-wasm": "cargo build --target wasm32-unknown-unknown --release && wasm-bindgen target/wasm32-unknown-unknown/release/trojan_parser_wasm.wasm --out-dir pkg",
+        "build-wasm": "cargo build --target wasm32-unknown-unknown --release && wasm-bindgen target/wasm32-unknown-unknown/release/trojan_parser_wasm.wasm --out-dir pkg --target web",
         "build": "npm run build-wasm"
     },
     "devDependencies": {

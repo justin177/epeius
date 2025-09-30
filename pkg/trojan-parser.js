@@ -1,28 +1,32 @@
-// Import the WASM module and JavaScript bindings
-import * as imports from './trojan_parser_wasm_bg.js';
-import wasmModule from './trojan_parser_wasm_bg.wasm';
+// Alternative approach using the web target's init() function
+// This follows the pattern described in the article for cleaner initialization
 
-// Create WebAssembly instance manually for Cloudflare Workers compatibility
-const instance = new WebAssembly.Instance(wasmModule, {
-    './trojan_parser_wasm_bg.js': imports
-});
+import init, { parse_trojan_header } from './trojan_parser_wasm.js';
+import wasm from './trojan_parser_wasm_bg.wasm';
 
-// Set the WASM instance for the bindings
-imports.__wbg_set_wasm(instance.exports);
+let initialized = false;
 
-// Export the bound functions
-export * from './trojan_parser_wasm_bg.js';
+// Initialize the WASM module
+async function initializeWasm() {
+    if (!initialized) {
+        await init(wasm);
+        initialized = true;
+    }
+}
 
-// Create parser factory function
+// Create parser factory function using the cleaner init() approach
 export function createTrojanParser(sha224Password) {
     return {
         async parseHeader(buffer) {
+            // Ensure WASM is initialized
+            await initializeWasm();
+            
             if (!(buffer instanceof ArrayBuffer || buffer instanceof Uint8Array)) {
                 throw new Error('Buffer must be ArrayBuffer or Uint8Array');
             }
 
             const uint8Array = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-            const result = imports.parse_trojan_header(uint8Array, sha224Password);
+            const result = parse_trojan_header(uint8Array, sha224Password);
 
             if (result.has_error) {
                 throw new Error(result.message);
@@ -35,4 +39,10 @@ export function createTrojanParser(sha224Password) {
             };
         }
     };
+}
+
+// For testing - manual initialization function
+export async function initTrojanParser() {
+    await initializeWasm();
+    return { parse_trojan_header };
 }
